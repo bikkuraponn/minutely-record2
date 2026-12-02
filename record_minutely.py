@@ -69,7 +69,16 @@ now_utc = datetime.now(timezone.utc)
 
 video_stats = fetch_with_rotation(video_data.get_video_stats, VIDEO_ID)
 channel_stats = fetch_with_rotation(youtube_channel_stats.get_channel_statistics, CHANNEL_ID, turso)
-second_channel_stats = fetch_with_rotation(youtube_channel_stats.get_channel_statistics, SECOND_CHANNEL_ID, turso)
+try:
+    second_channel_stats = fetch_with_rotation(
+        youtube_channel_stats.get_channel_statistics, SECOND_CHANNEL_ID, turso
+    )
+except Exception as e:
+    # 第2チャンネルは補助データ。Topicチャンネル等では uploads playlist が
+    # YouTube APIから404になることがあるため、ここでジョブ全体を落とさない。
+    # Turso/Supabase側のカラムはNULLを許容し、次回実行で再取得を試みる。
+    print(f"第2チャンネル統計を取得できないためNULLで継続: {e}", flush=True)
+    second_channel_stats = None
 
 # get_channel_statistics()はchannels.listがitemsを返さない場合(削除/非公開化、
 # または一時的なAPI不具合)にNoneを返す設計。そのまま添字アクセスすると
@@ -77,8 +86,6 @@ second_channel_stats = fetch_with_rotation(youtube_channel_stats.get_channel_sta
 # ここで止める(この分のstats_minutely行は書かれない=挙動自体は従来通り)。
 if channel_stats is None:
     raise RuntimeError("get_channel_statistics returned None for the main channel (channels.list items empty)")
-if second_channel_stats is None:
-    raise RuntimeError("get_channel_statistics returned None for the second tracked channel (channels.list items empty)")
 
 # 毎分のTurso書き込みは、この後の毎時Supabaseアーカイブの成否に一切影響
 # されてはいけない(karotter_bot分割の教訓と同じ: 後段の失敗が前段を止めない)。
@@ -91,9 +98,9 @@ turso.execute(_INSERT, [
     channel_stats["total_comments"],
     channel_stats["total_views"],
     channel_stats["total_likes"],
-    second_channel_stats["total_views"],
-    second_channel_stats["total_likes"],
-    second_channel_stats["total_comments"],
+    second_channel_stats["total_views"] if second_channel_stats else None,
+    second_channel_stats["total_likes"] if second_channel_stats else None,
+    second_channel_stats["total_comments"] if second_channel_stats else None,
 ])
 
 # 毎時のSupabase `stats` アーカイブ(該当する分だけ実際に動く)。

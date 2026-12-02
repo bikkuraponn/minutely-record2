@@ -127,9 +127,9 @@ def archive_if_due(
         "channel_comment_count": channel_stats["total_comments"],
         "channel_view_count": channel_stats["total_views"],
         "channel_like_count": channel_stats["total_likes"],
-        f"{second_topic_prefix}_view_count": second_channel_stats["total_views"],
-        f"{second_topic_prefix}_like_count": second_channel_stats["total_likes"],
-        f"{second_topic_prefix}_comment_count": second_channel_stats["total_comments"],
+        f"{second_topic_prefix}_view_count": second_channel_stats["total_views"] if second_channel_stats else None,
+        f"{second_topic_prefix}_like_count": second_channel_stats["total_likes"] if second_channel_stats else None,
+        f"{second_topic_prefix}_comment_count": second_channel_stats["total_comments"] if second_channel_stats else None,
     }
 
     # is_hour_already_archived() のチェックとこのINSERTはアトミックではない。
