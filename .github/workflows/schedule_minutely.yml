@@ -34,7 +34,7 @@ jobs:
           YOUTUBE_API_KEY3: ${{ secrets.YOUTUBE_API_KEY3 }}
           VIDEO_ID: ${{ vars.VIDEO_ID }}
           CHANNEL_ID: ${{ vars.CHANNEL_ID }}
-          SECOND_CHANNEL_ID: ${{ vars.SECOND_CHANNEL_ID }}
+          SECOND_VIDEO_IDS: ${{ vars.SECOND_VIDEO_IDS }}
           SECOND_TOPIC_PREFIX: ${{ secrets.SECOND_TOPIC_PREFIX }}
           TURSO_URL: ${{ secrets.TURSO_URL }}
           TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}

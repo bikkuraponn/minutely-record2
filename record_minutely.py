@@ -23,7 +23,13 @@ def parse_timestamp():
 dotenv.load_dotenv(Path(__file__).parent.parent / "flaskr" / ".env")
 VIDEO_ID = os.getenv("VIDEO_ID")
 CHANNEL_ID = os.getenv("CHANNEL_ID")
-SECOND_CHANNEL_ID = os.getenv("SECOND_CHANNEL_ID")
+# Topicチャンネルのuploads playlistはYouTube側の仕様変更で消えることがある。
+# 動画が増えた場合は環境変数にカンマ区切りで追加する。
+SECOND_VIDEO_IDS = [
+    video_id.strip()
+    for video_id in (os.getenv("SECOND_VIDEO_IDS") or "wWLg41bdNwE,c6UPgkLIwhg").split(",")
+    if video_id.strip()
+]
 # 第2チャンネル用カラムの接頭辞。このリポジトリは公開なので、実際の接頭辞の
 # 文字列をソースに直書きしない(値は.env/GitHub Secretsだけが持つ)。
 SECOND_TOPIC_PREFIX = os.getenv("SECOND_TOPIC_PREFIX")
@@ -71,12 +77,11 @@ video_stats = fetch_with_rotation(video_data.get_video_stats, VIDEO_ID)
 channel_stats = fetch_with_rotation(youtube_channel_stats.get_channel_statistics, CHANNEL_ID, turso)
 try:
     second_channel_stats = fetch_with_rotation(
-        youtube_channel_stats.get_channel_statistics, SECOND_CHANNEL_ID, turso
+        video_data.get_video_stats_for_ids, SECOND_VIDEO_IDS
     )
 except Exception as e:
-    # 第2チャンネルは補助データ。Topicチャンネル等では uploads playlist が
-    # YouTube APIから404になることがあるため、ここでジョブ全体を落とさない。
-    # Turso/Supabase側のカラムはNULLを許容し、次回実行で再取得を試みる。
+    # 第2チャンネルは補助データ。動画が削除・非公開になってもジョブ全体を
+    # 落とさず、Turso/Supabase側のカラムはNULLで次回実行に再試行する。
     print(f"第2チャンネル統計を取得できないためNULLで継続: {e}", flush=True)
     second_channel_stats = None
 
